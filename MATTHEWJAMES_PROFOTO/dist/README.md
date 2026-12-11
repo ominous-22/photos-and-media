@@ -20,6 +20,7 @@ dist/
 ├── contact-sheet.jpg          3640x3108, all 24 plates with titles
 ├── img/web/                   24 web JPEGs, sRGB, quality 85 (2048px cap, never upscaled)
 ├── img/thumb/                 24 thumbnails, 600px long edge
+├── casting/                   comp card PDF, previews, src/
 ├── lookbook/
 │   ├── Matthew_James_Lakamp_Lookbook.pdf          all 24 plates, 11x8.5in landscape
 │   └── Matthew_James_Lakamp_Lookbook_Selects.pdf  12 selects
@@ -100,6 +101,21 @@ Cut: [Refreshment], [Coastal Highway].
 Stories (top 5): [Bridge Crossing], [Striped], [Framed Decay], [One Way], [Fallen].
 
 To change any of these, edit `SELECTS`, `STORIES` or `OG_PLATES` near the top of `_build/build.py` (plate numbers) and rebuild.
+
+---
+
+## [Casting Comp Card]
+
+`casting/Matthew_James_Lakamp_Comp_Card.pdf` is a standard 5.5x8.5in two-sided comp card (front + back, 0.1 MB), with `comp-card-front.jpg` and `comp-card-back.jpg` previews. The sources are in `casting/src/`, with metadata stripped and no resizing or cropping.
+
+- **Stats** (height, suit, shirt, waist, inseam, shoe, hair, eyes) are `[ — ]` placeholders. Fill in `STATS` at the top of `_build/casting.py`.
+- **Photo credits** read `[CREDIT TO BE ADDED]`. Fill in `CREDITS`. If someone else shot them, they hold the copyright, so no `© Matthew James Lakamp` is written to these files.
+- **Low resolution:** the front source is 1157x1506 and the back source is 584x876. Both are fine for email and soft in print. Swap in originals with the same file names if you find them.
+- The card isn't linked from the gallery site.
+
+```bash
+python3 dist/_build/casting.py
+```
 
 ---
 
