@@ -30,7 +30,7 @@ STATS = [
     ("INSEAM", None), ("SHOE", None), ("HAIR", None), ("EYES", None),
 ]
 # Who took each photo. If you were the subject, the photographer holds the copyright.
-CREDITS = {FRONT: None, BACK: None}
+CREDITS = {FRONT: b.COVER_CREDIT, BACK: None}
 # ───────────────────────────────────────────────────────────────────────────
 
 W, H = 5.5 * 72, 8.5 * 72

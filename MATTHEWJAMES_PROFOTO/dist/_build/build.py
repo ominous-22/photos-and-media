@@ -96,6 +96,9 @@ BY_N = {w[0]: w for w in WORKS}
 # Lookbook "selects": opens on Bridge Crossing; Refreshment (6) and Coastal Highway (7) cut.
 SELECTS = [9, 3, 5, 8, 18, 13, 4, 14, 21, 22, 2, 19]
 STORIES = [9, 3, 5, 18, 19]          # top 5 for 9:16 stories
+# Portfolio cover: the suit portrait from the casting set (site hero + lookbook covers).
+COVER_SRC = DIST / "casting" / "src" / "casting-01-suit.jpg"
+COVER_CREDIT = None   # photographer's name; None prints a placeholder. Not Matthew's copyright unless he shot it.
 OG_PLATES = [9, 13, 5]               # og-image triptych: Bridge Crossing, Ghosted, Framed Decay
 
 
@@ -247,7 +250,21 @@ def build_images():
         outs += [web_dir / f, thumb_dir / f]
         report.append((n, f, title, w, h, web.size, thumb.size, max(w, h) < LOWRES_LIMIT))
     write_metadata(outs)
+    build_cover_image()
     return report
+
+
+def cover_credit():
+    return f"Photo: {COVER_CREDIT}" if COVER_CREDIT else "Photo: [credit to be added]"
+
+
+def build_cover_image():
+    """sRGB copy of the cover portrait, original size, metadata stripped. No copyright stamp,
+    because the photographer, not the subject, holds it."""
+    out = DIST / "img" / "cover.jpg"
+    save_jpeg(load_srgb(COVER_SRC), out, quality=88)
+    subprocess.run([EXIFTOOL, "-q", "-overwrite_original", "-all=", "--icc_profile:all", str(out)], check=True)
+    return out
 
 
 def web_image(n):
@@ -438,11 +455,20 @@ def build_pdf(path, plates, label):
 
     # cover
     pdf_black(c)
-    pdf_glyph(c, "metatron", PW / 2, PH - 170, 110)
-    pdf_text(c, PW / 2, PH / 2 - 10, "MATTHEW JAMES LAKAMP", "Plex200", 34, tracking=5)
-    pdf_text(c, PW / 2, PH / 2 - 60, "— PHOTOGRAPHY · MIXED MEDIA —", "Plex300", 11, DIM, tracking=4)
-    pdf_text(c, PW / 2, PH / 2 - 82, "PORTLAND, OREGON", "Plex300", 11, DIM, tracking=4)
-    pdf_text(c, PW / 2, 48, f"{label.upper()} · {len(plates)} PLATES · 2026", "Plex300", 8, DIM, tracking=3)
+    cover = DIST / "img" / "cover.jpg"
+    with Image.open(cover) as im:
+        iw, ih = im.size
+    ch = PH - 2 * 44
+    cw = iw * ch / ih
+    c.drawImage(str(cover), 56, 44, cw, ch)
+    tx = (56 + cw + PW - 40) / 2
+    pdf_glyph(c, "metatron", tx, PH - 150, 70)
+    pdf_text(c, tx, PH / 2 + 30, "MATTHEW JAMES", "Plex200", 26, tracking=4)
+    pdf_text(c, tx, PH / 2 - 4, "LAKAMP", "Plex300", 20, tracking=9)
+    pdf_text(c, tx, PH / 2 - 50, "— PHOTOGRAPHY · MIXED MEDIA —", "Plex300", 9, DIM, tracking=3)
+    pdf_text(c, tx, PH / 2 - 68, "PORTLAND, OREGON", "Plex300", 9, DIM, tracking=3)
+    pdf_text(c, tx, 60, f"{label.upper()} · {len(plates)} PLATES · 2026", "Plex300", 7.5, DIM, tracking=3)
+    pdf_text(c, tx, 44, cover_credit().upper(), "Plex300", 6, DIM, tracking=2)
     c.showPage()
 
     # statement placeholder: deliberately marked, to be replaced in Matthew's own words
@@ -525,9 +551,47 @@ def build_site():
               .replace("{{WORKS_JSON}}", json.dumps(data, ensure_ascii=False))
               .replace("{{PLATE_RANGE}}", f"I — {roman(len(WORKS))}")
               .replace("{{SITE_URL}}", SITE_URL).replace("{{DIST_URL}}", DIST_URL))
-    assert "{{" not in out
+    with Image.open(DIST / "img" / "cover.jpg") as im:
+        cw, ch = im.size
+    out = (out.replace("{{COVER_W}}", str(cw)).replace("{{COVER_H}}", str(ch))
+              .replace("{{COVER_CREDIT}}", h.escape(cover_credit())))
+    # Fonts are inlined so the page keeps its type when opened straight from disk (file://),
+    # where browsers refuse to load font files.
+    import base64
+    for woff in sorted((DIST / "fonts").glob("*.woff2")):
+        uri = "data:font/woff2;base64," + base64.b64encode(woff.read_bytes()).decode()
+        out = out.replace(f"url(fonts/{woff.name})", f"url({uri})")
+    assert "{{" not in out and "url(fonts/" not in out
     (DIST / "index.html").write_text(out)
+    build_offline()
     return DIST / "index.html"
+
+
+def build_offline():
+    """Web app manifest + service worker: after one visit, the site (all images included) works
+    with no connection, and it can be added to a phone's home screen. PDFs are cached when opened."""
+    import hashlib
+    import json
+    files = ["./", "index.html", "manifest.webmanifest", "favicon.ico", "favicon.svg",
+             "apple-touch-icon.png", "icon-512.png", "img/cover.jpg"]
+    files += [f"img/thumb/{w[1]}" for w in WORKS] + [f"img/web/{w[1]}" for w in WORKS]
+    manifest = {
+        "name": "Matthew James Lakamp — Photography · Mixed Media",
+        "short_name": "M · J · L",
+        "description": "Photography and mixed media. Portland, Oregon.",
+        "start_url": "./", "scope": "./", "display": "standalone",
+        "background_color": "#000000", "theme_color": "#000000",
+        "icons": [{"src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png"},
+                  {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}],
+    }
+    (DIST / "manifest.webmanifest").write_text(json.dumps(manifest, indent=2, ensure_ascii=False))
+    digest = hashlib.sha256()
+    for f in files[1:]:
+        digest.update((DIST / f).read_bytes())
+    version = digest.hexdigest()[:10]
+    sw = (HERE / "sw_template.js").read_text()
+    sw = sw.replace("__VERSION__", version).replace("__FILES__", json.dumps(files, indent=2))
+    (DIST / "sw.js").write_text(sw)
 
 
 def main():

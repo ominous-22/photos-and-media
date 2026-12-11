@@ -13,7 +13,9 @@ Contact is email only: mjlakamp@gmail.com
 
 ```
 dist/
-├── index.html                 single-page gallery (grid + lightbox)
+├── index.html                 single-page gallery (cover, grid, lightbox; fonts built in)
+├── sw.js, manifest.webmanifest  offline cache + add to home screen
+├── img/cover.jpg              portfolio cover (suit portrait)
 ├── og-image.jpg               1200x630 link preview: [Bridge Crossing], [Ghosted], [Framed Decay]
 ├── favicon.ico / .svg         Seed of Life favicon
 ├── favicon-32.png, apple-touch-icon.png, icon-512.png
@@ -101,6 +103,20 @@ Cut: [Refreshment], [Coastal Highway].
 Stories (top 5): [Bridge Crossing], [Striped], [Framed Decay], [One Way], [Fallen].
 
 To change any of these, edit `SELECTS`, `STORIES` or `OG_PLATES` near the top of `_build/build.py` (plate numbers) and rebuild.
+
+---
+
+## [Cover]
+
+The suit portrait from the casting set (`casting/src/casting-01-suit.jpg`) is the portfolio cover. It's the site hero and the first page of both lookbooks. `img/cover.jpg` is an sRGB copy at its original size with metadata stripped. Its photo credit reads `[credit to be added]` until you set `COVER_CREDIT` in `_build/build.py`. The comp card uses the same credit.
+
+---
+
+## [Offline]
+
+- **From disk:** open `index.html` straight from a downloaded copy of this folder. The fonts are built into the page, so the type stays right with no connection. The lightbox and PDF links work too.
+- **On a phone:** after one visit to the live site, `sw.js` caches the page and all 24 plates, so it works without signal. `manifest.webmanifest` lets you add it to the home screen (iPhone Safari: Share → Add to Home Screen). The PDFs are cached the first time they're opened.
+- **Updates:** rebuilding changes the cache version, so visitors pick up the new copy the next time they're online.
 
 ---
 
