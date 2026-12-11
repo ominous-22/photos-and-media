@@ -15,7 +15,7 @@ Contact is email only: mjlakamp@gmail.com
 dist/
 ├── index.html                 single-page gallery (cover, grid, lightbox; fonts built in)
 ├── sw.js, manifest.webmanifest  offline cache + add to home screen
-├── img/cover.jpg              portfolio cover (suit portrait)
+├── img/cover.jpg, cover-2.jpg portfolio cover portraits
 ├── og-image.jpg               1200x630 link preview: [Bridge Crossing], [Ghosted], [Framed Decay]
 ├── favicon.ico / .svg         Seed of Life favicon
 ├── favicon-32.png, apple-touch-icon.png, icon-512.png
@@ -108,7 +108,7 @@ To change any of these, edit `SELECTS`, `STORIES` or `OG_PLATES` near the top of
 
 ## [Cover]
 
-The suit portrait from the casting set (`casting/src/casting-01-suit.jpg`) is the portfolio cover. It's the site hero and the first page of both lookbooks. `img/cover.jpg` is an sRGB copy at its original size with metadata stripped. Its photo credit reads `[credit to be added]` until you set `COVER_CREDIT` in `_build/build.py`. The comp card uses the same credit.
+Both casting portraits open the portfolio. On the site, the suit portrait (`img/cover.jpg`) and the shirtless portrait (`img/cover-2.jpg`) sit side by side at one height. In both lookbooks, the suit portrait is the cover and the shirtless portrait is the full page after it. The copies are sRGB at original size with metadata stripped. The credits read `[credit to be added]` until you set `COVER_CREDIT` and `COVER2_CREDIT` in `_build/build.py`. The comp card uses the same credits.
 
 ---
 

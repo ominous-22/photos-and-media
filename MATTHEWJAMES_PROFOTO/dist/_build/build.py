@@ -99,6 +99,9 @@ STORIES = [9, 3, 5, 18, 19]          # top 5 for 9:16 stories
 # Portfolio cover: the suit portrait from the casting set (site hero + lookbook covers).
 COVER_SRC = DIST / "casting" / "src" / "casting-01-suit.jpg"
 COVER_CREDIT = None   # photographer's name; None prints a placeholder. Not Matthew's copyright unless he shot it.
+# Second portrait (shirtless): beside the cover on the site, and its own page after the lookbook cover.
+COVER2_SRC = DIST / "casting" / "src" / "casting-02-portrait.jpg"
+COVER2_CREDIT = None
 OG_PLATES = [9, 13, 5]               # og-image triptych: Bridge Crossing, Ghosted, Framed Decay
 
 
@@ -254,17 +257,21 @@ def build_images():
     return report
 
 
-def cover_credit():
-    return f"Photo: {COVER_CREDIT}" if COVER_CREDIT else "Photo: [credit to be added]"
+def cover_credit(who=None, second=False):
+    who = COVER2_CREDIT if second else COVER_CREDIT
+    return f"Photo: {who}" if who else "Photo: [credit to be added]"
 
 
 def build_cover_image():
     """sRGB copy of the cover portrait, original size, metadata stripped. No copyright stamp,
     because the photographer, not the subject, holds it."""
-    out = DIST / "img" / "cover.jpg"
-    save_jpeg(load_srgb(COVER_SRC), out, quality=88)
-    subprocess.run([EXIFTOOL, "-q", "-overwrite_original", "-all=", "--icc_profile:all", str(out)], check=True)
-    return out
+    outs = []
+    for src, name in [(COVER_SRC, "cover.jpg"), (COVER2_SRC, "cover-2.jpg")]:
+        out = DIST / "img" / name
+        save_jpeg(load_srgb(src), out, quality=88)
+        outs.append(str(out))
+    subprocess.run([EXIFTOOL, "-q", "-overwrite_original", "-all=", "--icc_profile:all"] + outs, check=True)
+    return outs
 
 
 def web_image(n):
@@ -471,6 +478,18 @@ def build_pdf(path, plates, label):
     pdf_text(c, tx, 44, cover_credit().upper(), "Plex300", 6, DIM, tracking=2)
     c.showPage()
 
+    # second portrait, full page
+    pdf_black(c)
+    cover2 = DIST / "img" / "cover-2.jpg"
+    with Image.open(cover2) as im:
+        iw, ih = im.size
+    ch = PH - 44 - 84
+    cw = iw * ch / ih
+    c.drawImage(str(cover2), (PW - cw) / 2, 84, cw, ch)
+    pdf_text(c, PW / 2, 50, "MATTHEW JAMES LAKAMP", "Plex400", 10, tracking=3)
+    pdf_text(c, PW / 2, 34, cover_credit(second=True).upper(), "Plex300", 6.5, DIM, tracking=2)
+    c.showPage()
+
     # statement placeholder: deliberately marked, to be replaced in Matthew's own words
     pdf_black(c)
     pdf_text(c, PW / 2, PH - 120, "ARTIST STATEMENT", "Plex400", 10, tracking=5)
@@ -553,8 +572,12 @@ def build_site():
               .replace("{{SITE_URL}}", SITE_URL).replace("{{DIST_URL}}", DIST_URL))
     with Image.open(DIST / "img" / "cover.jpg") as im:
         cw, ch = im.size
+    with Image.open(DIST / "img" / "cover-2.jpg") as im:
+        cw2, ch2 = im.size
     out = (out.replace("{{COVER_W}}", str(cw)).replace("{{COVER_H}}", str(ch))
-              .replace("{{COVER_CREDIT}}", h.escape(cover_credit())))
+              .replace("{{COVER2_W}}", str(cw2)).replace("{{COVER2_H}}", str(ch2))
+              .replace("{{COVER_CREDIT}}", h.escape(cover_credit()))
+              .replace("{{COVER2_CREDIT}}", h.escape(cover_credit(second=True))))
     # Fonts are inlined so the page keeps its type when opened straight from disk (file://),
     # where browsers refuse to load font files.
     import base64
@@ -573,7 +596,7 @@ def build_offline():
     import hashlib
     import json
     files = ["./", "index.html", "manifest.webmanifest", "favicon.ico", "favicon.svg",
-             "apple-touch-icon.png", "icon-512.png", "img/cover.jpg"]
+             "apple-touch-icon.png", "icon-512.png", "img/cover.jpg", "img/cover-2.jpg"]
     files += [f"img/thumb/{w[1]}" for w in WORKS] + [f"img/web/{w[1]}" for w in WORKS]
     manifest = {
         "name": "Matthew James Lakamp — Photography · Mixed Media",
